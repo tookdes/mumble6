@@ -1,0 +1,482 @@
+--- a/Source/Classes/MUApplicationDelegate.m
++++ b/Source/Classes/MUApplicationDelegate.m
+@@ -16,7 +16,7 @@
+ #import <MumbleKit/MKAudio.h>
+ #import <MumbleKit/MKVersion.h>
+ 
+-#import "PLCrashReporter.h"
++
+ 
+ @interface MUApplicationDelegate () <UIApplicationDelegate,
+                                      UIAlertViewDelegate,
+@@ -36,76 +36,7 @@
+ 
+ @implementation MUApplicationDelegate
+ 
+-- (void) notifyCrash {
+-    PLCrashReporter *crashReporter = [PLCrashReporter sharedReporter];
+-    if ([crashReporter hasPendingCrashReport]) {
+-        BOOL autoReport = [[NSUserDefaults standardUserDefaults] boolForKey:@"AutoCrashReport"];
+-        if (autoReport) {
+-            [self sendPendingCrashReport];
+-        } else {
+-            NSString *title = NSLocalizedString(@"Crash Reporting", nil);
+-            NSString *msg = NSLocalizedString(@"We're terribly sorry. It looks like Mumble has recently crashed. "
+-                                              @"Do you want to send a crash report to the Mumble developers?", nil);
+-            UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:title
+-                                                                message:msg
+-                                                               delegate:self
+-                                                      cancelButtonTitle:NSLocalizedString(@"No", nil)
+-                                                      otherButtonTitles:NSLocalizedString(@"Yes", nil),
+-                                                                        NSLocalizedString(@"Always", nil), nil];
+-            [alertView show];
+-            [alertView release];
+-        }
+-    }
+-}
+-
+-- (void) sendPendingCrashReport {
+-    NSError *err = nil;
+-    PLCrashReporter *crashReporter = [PLCrashReporter sharedReporter];
+-
+-    NSData *crashData = [crashReporter loadPendingCrashReportDataAndReturnError:&err];
+-    if (crashData == nil) {
+-        NSLog(@"MUApplicationDelegate: unable to load pending crash report: %@", err);
+-        return;
+-    }
+-    if (![crashReporter purgePendingCrashReportAndReturnError:&err]) {
+-        NSLog(@"MUApplicationDelegate: unable to purge pending crash report: %@", err);
+-    }
+-
+-    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:
+-                                 [NSString stringWithFormat:@"https://mumblecrash.appspot.com/report?ver=%@&gitrev=%@",
+-                                  [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"],
+-                                  [[NSBundle mainBundle] objectForInfoDictionaryKey:@"MumbleGitRevision"], nil]]];
+-    [req setHTTPMethod:@"POST"];
+-    [req setHTTPBody:crashData];
+-    
+-    [NSURLConnection sendAsynchronousRequest:req queue:[NSOperationQueue mainQueue] completionHandler:^(NSURLResponse *resp, NSData *data, NSError *err) {
+-        if (err != nil) {
+-            NSLog(@"MUApplicationDelegate: unable to submit crash report: %@", err);
+-        }
+-    }];
+-}
+-
+-- (void) alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex {
+-    if (buttonIndex == 0) {
+-        NSError *err = nil;
+-        PLCrashReporter *crashReporter = [PLCrashReporter sharedReporter];
+-        if (![crashReporter purgePendingCrashReportAndReturnError:&err]) {
+-            NSLog(@"MUApplicationDelegate: unable to purge pending crash report: %@", err);
+-        }
+-        return;
+-    }
+-    if (buttonIndex == 2)
+-        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"AutoCrashReport"];
+-    [self sendPendingCrashReport];
+-}
+-
+ - (BOOL) application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+-    NSError *err = nil;
+-    [[PLCrashReporter sharedReporter] enableCrashReporterAndReturnError:&err];
+-    if (err != nil) {
+-        NSLog(@"MUApplicationDelegate: Unable to enable PLCrashReporter: %@", err);
+-    }
+-
+ #ifdef MUMBLE_BETA_DIST
+     _verCheck = [[MUVersionChecker alloc] init];
+ #endif
+@@ -184,7 +115,7 @@
+     [_window setRootViewController:_navigationController];
+     [_window makeKeyAndVisible];
+     
+-    [self notifyCrash];
++
+ 
+     NSURL *url = [launchOptions objectForKey:UIApplicationLaunchOptionsURLKey];
+     if ([[url scheme] isEqualToString:@"mumble"]) {
+--- a/Source/Classes/MULegalViewController.m
++++ b/Source/Classes/MULegalViewController.m
+@@ -12,10 +12,23 @@
+ @implementation MULegalViewController
+ 
+ - (id) init {
+-    if ((self = [super initWithNibName:@"MULegalViewController" bundle:nil])) {
++    if ((self = [super initWithNibName:nil bundle:nil])) {
+         // ...
+     }
+     return self;
++}
++
++- (void) loadView {
++    UIWebView *webView = [[UIWebView alloc] initWithFrame:[[UIScreen mainScreen] applicationFrame]];
++    webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
++    _webView = webView;
++    self.view = webView;
++    [webView release];
++}
++
++- (void) dealloc {
++    _webView.delegate = nil;
++    [super dealloc];
+ }
+ 
+ - (void) viewDidLoad {
+--- a/Source/Classes/MUCertificateCreationProgressView.m
++++ b/Source/Classes/MUCertificateCreationProgressView.m
+@@ -21,7 +21,7 @@
+ @implementation MUCertificateCreationProgressView
+ 
+ - (id) initWithName:(NSString *)name email:(NSString *)email {
+-    if (self = [super initWithNibName:@"MUCertificateCreationProgressView" bundle:nil]) {
++    if (self = [super initWithNibName:nil bundle:nil]) {
+         _identityName = [name retain];
+         _emailAddress = [email retain];        
+         if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad) {
+@@ -37,7 +37,34 @@
+     [super dealloc];
+ }
+ 
++- (void) loadView {
++    UIView *view = [[UIView alloc] initWithFrame:[[UIScreen mainScreen] applicationFrame]];
++    view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
++    view.backgroundColor = [UIColor blackColor];
++    _backgroundImage = [[[UIImageView alloc] initWithFrame:view.bounds] autorelease];
++    _backgroundImage.autoresizingMask = view.autoresizingMask;
++    [view addSubview:_backgroundImage];
++    UILabel **labels[] = { &_nameLabel, &_emailLabel, &_pleaseWaitLabel };
++    for (NSUInteger i = 0; i < 3; ++i) {
++        UILabel *label = [[[UILabel alloc] initWithFrame:CGRectMake(10, 84 + i * 34, view.bounds.size.width - 20, 30)] autorelease];
++        label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
++        label.textAlignment = NSTextAlignmentCenter;
++        label.backgroundColor = [UIColor clearColor];
++        label.textColor = [UIColor whiteColor];
++        label.font = i == 0 ? [UIFont boldSystemFontOfSize:20] : [UIFont systemFontOfSize:16];
++        *labels[i] = label;
++        [view addSubview:label];
++    }
++    _activityIndicator = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge] autorelease];
++    _activityIndicator.center = CGPointMake(view.bounds.size.width / 2, 236);
++    _activityIndicator.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
++    [view addSubview:_activityIndicator];
++    self.view = view;
++    [view release];
++}
++
+ - (void) viewDidLoad {
++    [super viewDidLoad];
+     _backgroundImage.image = [MUImage imageNamed:@"BackgroundTextureBlackGradient"];
+ }
+ 
+--- a/Source/Classes/MUCertificateCell.m
++++ b/Source/Classes/MUCertificateCell.m
+@@ -20,8 +20,36 @@
+ @implementation MUCertificateCell
+ 
+ + (MUCertificateCell *) loadFromNib {
+-    NSArray *array = [[NSBundle mainBundle] loadNibNamed:@"MUCertificateCell" owner:self options:nil];
+-    return [array objectAtIndex:0];
++    return [[[self alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"MUCertificateCell"] autorelease];
++}
++
++- (id) initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)identifier {
++    if ((self = [super initWithStyle:style reuseIdentifier:identifier])) {
++        self.frame = CGRectMake(0, 0, 320, 86);
++        _certImage = [[[UIImageView alloc] initWithFrame:CGRectMake(9, 11, 64, 64)] autorelease];
++        _certImage.image = [UIImage imageNamed:@"certificatecell"];
++        [self.contentView addSubview:_certImage];
++        UILabel **labels[] = { &_nameLabel, &_emailLabel, &_issuerLabel, &_expiryLabel };
++        for (NSUInteger i = 0; i < 4; ++i) {
++            UILabel *label = [[[UILabel alloc] initWithFrame:CGRectMake(86, 6 + i * 18, self.contentView.bounds.size.width - 96, 21)] autorelease];
++            label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
++            label.backgroundColor = [UIColor clearColor];
++            label.font = i == 0 ? [UIFont boldSystemFontOfSize:17] : [UIFont systemFontOfSize:13];
++            label.textColor = i < 2 ? [UIColor blackColor] : [UIColor grayColor];
++            label.highlightedTextColor = [UIColor whiteColor];
++            *labels[i] = label;
++            [self.contentView addSubview:label];
++        }
++    }
++    return self;
++}
++
++- (void) prepareForReuse {
++    [super prepareForReuse];
++    [self setIsIntermediate:NO];
++    [self setIsCurrentCertificate:NO];
++    [self setIsExpired:NO];
++    _nameLabel.text = _emailLabel.text = _issuerLabel.text = _expiryLabel.text = nil;
+ }
+ 
+ - (void) setSubjectName:(NSString *)name {
+@@ -55,7 +83,7 @@
+ 
+ - (void) setIsExpired:(BOOL)isExpired {
+     _isExpired = isExpired;
+-    _expiryLabel.textColor = [UIColor redColor];
++    _expiryLabel.textColor = isExpired ? [UIColor redColor] : [UIColor grayColor];
+ }
+ 
+ - (BOOL) isExpired {
+--- a/Source/Classes/MUConnectionController.m
++++ b/Source/Classes/MUConnectionController.m
+@@ -32,6 +32,7 @@
+     NSUInteger                 _port;
+     NSString                   *_username;
+     NSString                   *_password;
++    NSString                   *_acceptedPeerDigest;
+ }
+ - (void) establishConnection;
+ - (void) teardownConnection;
+@@ -106,6 +107,8 @@
+ }
+     
+ - (void) establishConnection {
++    [_acceptedPeerDigest release];
++    _acceptedPeerDigest = nil;
+     _connection = [[MKConnection alloc] init];
+     [_connection setDelegate:self];
+     
+@@ -136,6 +139,8 @@
+     [_connection disconnect];
+     [_connection release]; 
+     _connection = nil;
++    [_acceptedPeerDigest release];
++    _acceptedPeerDigest = nil;
+     [_timer invalidate];
+     [_serverRoot release];
+     _serverRoot = nil;
+@@ -164,6 +169,20 @@
+ #pragma mark - MKConnectionDelegate
+ 
+ - (void) connectionOpened:(MKConnection *)conn {
++    // Re-read the current peer after every handshake before sending credentials.
++    NSArray *chain = [conn peerCertificates];
++    if ([chain count] == 0) {
++        NSError *error = [NSError errorWithDomain:@"MumbleTLS" code:1 userInfo:
++            @{NSLocalizedDescriptionKey: @"The server did not provide a TLS certificate."}];
++        [self connection:conn unableToConnectWithError:error];
++        return;
++    }
++    NSString *digest = [[chain objectAtIndex:0] hexDigest];
++    NSString *expected = _acceptedPeerDigest ?: [MUDatabase digestForServerWithHostname:[conn hostname] port:[conn port]];
++    if ((expected && ![expected isEqualToString:digest]) || (!expected && ![conn peerCertificateChainTrusted])) {
++        [self connection:conn trustFailureInCertificateChain:chain];
++        return;
++    }
+     NSArray *tokens = [MUDatabase accessTokensForServerWithHostname:[conn hostname] port:[conn port]];
+     [conn authenticateWithUsername:_username password:_password accessTokens:tokens];
+ }
+@@ -197,9 +216,8 @@
+     // In the future, MumbleKit should probably wrap the SecureTransport range of
+     // OSStatus codes to improve this situation, but this will do for now.
+     if ([[err domain] isEqualToString:NSOSStatusErrorDomain] && [err code] == -9806) {
+-        msg = NSLocalizedString(@"The TLS connection was closed due to an error.\n\n"
+-                                @"The server might be temporarily rejecting your connection because you have "
+-                                @"attempted to connect too many times in a row.", nil);
++        msg = NSLocalizedString(@"The server closed the TLS handshake. It may require a TLS version or cipher "
++                                @"not supported by this device, or temporarily reject connections.", nil);
+     }
+     
+     UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"Unable to connect", nil)
+@@ -215,8 +233,14 @@
+ // The connection encountered an invalid SSL certificate chain.
+ - (void) connection:(MKConnection *)conn trustFailureInCertificateChain:(NSArray *)chain {
+     // Check the database whether the user trusts the leaf certificate of this server.
+-    NSString *storedDigest = [MUDatabase digestForServerWithHostname:[conn hostname] port:[conn port]];
+-    MKCertificate *cert = [[conn peerCertificates] objectAtIndex:0];
++    NSString *storedDigest = _acceptedPeerDigest ?: [MUDatabase digestForServerWithHostname:[conn hostname] port:[conn port]];
++    if ([chain count] == 0) {
++        NSError *error = [NSError errorWithDomain:@"MumbleTLS" code:1 userInfo:
++            @{NSLocalizedDescriptionKey: @"The server did not provide a TLS certificate."}];
++        [self connection:conn unableToConnectWithError:error];
++        return;
++    }
++    MKCertificate *cert = [chain objectAtIndex:0];
+     NSString *serverDigest = [cert hexDigest];
+     if (storedDigest) {
+         if ([storedDigest isEqualToString:serverDigest]) {
+@@ -424,6 +448,9 @@
+         // Ignore just reconnects to the server without
+         // performing any verification on the certificate chain
+         // the server presents us.
++        [_acceptedPeerDigest release];
++        _acceptedPeerDigest = [[[_connection peerCertificates] objectAtIndex:0] hexDigest];
++        [_acceptedPeerDigest retain];
+         [_connection setIgnoreSSLVerification:YES];
+         [_connection reconnect];
+         [self showConnectingView];
+@@ -436,6 +463,9 @@
+         MKCertificate *cert = [[_connection peerCertificates] objectAtIndex:0];
+         NSString *digest = [cert hexDigest];
+         [MUDatabase storeDigest:digest forServerWithHostname:[_connection hostname] port:[_connection port]];
++        [_acceptedPeerDigest release];
++        _acceptedPeerDigest = [[[_connection peerCertificates] objectAtIndex:0] hexDigest];
++        [_acceptedPeerDigest retain];
+         [_connection setIgnoreSSLVerification:YES];
+         [_connection reconnect];
+         [self showConnectingView];
+--- a/MumbleKit/src/MKConnection.m
++++ b/MumbleKit/src/MKConnection.m
+@@ -77,6 +77,7 @@
+     NSString       *_serverOSVersion;
+     NSMutableArray *_peerCertificates;
+     BOOL           _trustedChain;
++    BOOL           _awaitingCertificateDecision;
+ }
+ 
+ - (void) _setupSsl;
+@@ -165,6 +166,12 @@
+             _readyVoice = NO;
+         }
+ 
++        [_peerCertificates release];
++        _peerCertificates = nil;
++        [_connError release];
++        _connError = nil;
++        _trustedChain = NO;
++        _awaitingCertificateDecision = NO;
+         [_crypt release];
+         _crypt = [[MKCryptState alloc] init];
+ 
+@@ -391,6 +398,14 @@
+ #pragma mark NSStream event handlers
+ 
+ - (void) stream:(NSStream *)stream handleEvent:(NSStreamEvent)eventCode {
++    // Certificate failures can arrive on the read side before the write side
++    // reports a generic TLS abort. Preserve the actionable certificate error.
++    if (eventCode == NSStreamEventErrorOccurred) {
++        NSLog(@"Mumble TLS stream error (%@): %@", stream == _inputStream ? @"input" : @"output", [stream streamError]);
++        if (!_awaitingCertificateDecision)
++            [self _handleError:[stream streamError]];
++        return;
++    }
+     // Exception for incoming messages.
+     if (stream == _inputStream) {
+         if (eventCode == NSStreamEventHasBytesAvailable)
+@@ -502,7 +517,7 @@
+                                                                      &kCFTypeDictionaryKeyCallBacks,
+                                                                      &kCFTypeDictionaryValueCallBacks);
+     if (sslDictionary) {
+-        CFDictionaryAddValue(sslDictionary, kCFStreamSSLLevel, kCFStreamSocketSecurityLevelTLSv1);
++        CFDictionaryAddValue(sslDictionary, kCFStreamSSLLevel, kCFStreamSocketSecurityLevelNegotiatedSSL);
+         CFDictionaryAddValue(sslDictionary, kCFStreamSSLValidatesCertificateChain, _ignoreSSLVerification ? kCFBooleanFalse : kCFBooleanTrue);
+         
+         if (_certificateChain) {
+@@ -620,6 +635,8 @@
+     CFArrayRef secCerts = CFWriteStreamCopyProperty((CFWriteStreamRef) _outputStream, kCFStreamPropertySSLPeerCertificates);
+     
+     SecTrustRef trust = NULL;
++    if (!secCerts || CFArrayGetCount(secCerts) == 0)
++        goto out;
+     OSStatus err = SecTrustCreateWithCertificates(secCerts, sslPolicy, &trust);
+     if (err != noErr)
+         goto out;
+@@ -637,7 +654,8 @@
+ out:
+     _trustedChain = trusted;
+     CFRelease(sslPolicy);
+-    CFRelease(secCerts);
++    if (secCerts) CFRelease(secCerts);
++    if (trust) CFRelease(trust);
+ }
+ 
+ // Returns the trust status of the server's certificate chain.
+@@ -971,11 +989,18 @@
+ 
+ - (BOOL) _tryHandleSslError:(NSError *)streamError {
+     if ([streamError code] == errSSLXCertChainInvalid
+-        || [streamError code] == errSSLUnknownRootCert) {
++        || [streamError code] == errSSLUnknownRootCert
++        || [streamError code] == errSSLNoRootCert
++        || [streamError code] == errSSLHostNameMismatch
++        || [streamError code] == errSSLCertExpired
++        || [streamError code] == errSSLCertNotYetValid) {
+         SecTrustRef trust = (SecTrustRef) CFWriteStreamCopyProperty((CFWriteStreamRef) _outputStream, kCFStreamPropertySSLPeerTrust);
+-        SecTrustResultType trustResult;
++        if (!trust)
++            return NO;
++        SecTrustResultType trustResult = kSecTrustResultInvalid;
+         if (SecTrustEvaluate(trust, &trustResult) != noErr) {
+-            // Unable to evaluate trust.
++            CFRelease(trust);
++            return NO;
+         }
+ 
+         switch (trustResult) {
+@@ -998,7 +1023,12 @@
+ 
+             // A recoverable trust failure.
+             case kSecTrustResultRecoverableTrustFailure: {
++                if ([[self peerCertificates] count] == 0) {
++                    CFRelease(trust);
++                    return NO;
++                }
+                 if ([_delegate respondsToSelector:@selector(connection:trustFailureInCertificateChain:)]) {
++                    _awaitingCertificateDecision = YES;
+                     dispatch_async(dispatch_get_main_queue(), ^{
+                         [_delegate connection:self trustFailureInCertificateChain:[self peerCertificates]];
+                     });
+--- a/MumbleKit/src/MKCertificate.m
++++ b/MumbleKit/src/MKCertificate.m
+@@ -22,6 +22,24 @@
+ NSString *MKCertificateItemOrganization = @"O";
+ NSString *MKCertificateItemSerialNumber = @"serialNumber";
+ 
++
++// Extract ASN.1 name entries directly. The legacy text scanner uses an
++// exception for end-of-input, which is unreliable with modern ARMv7 toolchains.
++static NSDictionary *DictionaryForX509Name(X509_NAME *name) {
++    NSMutableDictionary *result = [NSMutableDictionary dictionary];
++    for (int i = 0; name && i < X509_NAME_entry_count(name); ++i) {
++        X509_NAME_ENTRY *entry = X509_NAME_get_entry(name, i);
++        const char *key = OBJ_nid2sn(OBJ_obj2nid(X509_NAME_ENTRY_get_object(entry)));
++        unsigned char *bytes = NULL;
++        int length = ASN1_STRING_to_UTF8(&bytes, X509_NAME_ENTRY_get_data(entry));
++        if (key && length >= 0 && bytes) {
++            NSString *value = [[[NSString alloc] initWithBytes:bytes length:(NSUInteger)length encoding:NSUTF8StringEncoding] autorelease];
++            if (value) [result setObject:value forKey:[NSString stringWithUTF8String:key]];
++        }
++        OPENSSL_free(bytes);
++    }
++    return result;
++}
+ 
+ static int add_ext(X509 * crt, int nid, char *value) {
+     X509_EXTENSION *ex;
+@@ -370,33 +388,8 @@
+     x509 = d2i_X509(NULL, &p, [_derCert length]);
+ 
+     if (x509) {
+-        // Extract subject information
+-        {
+-            BIO *mem = BIO_new(BIO_s_mem());
+-            X509_NAME *subject = X509_get_subject_name(x509);
+-            if (X509_NAME_print_ex(mem, subject, 0, XN_FLAG_ONELINE & ~ASN1_STRFLGS_ESC_MSB) > 0) {
+-                BUF_MEM *buf = NULL;
+-                BIO_get_mem_ptr(mem, &buf);
+-                NSData *data = [[NSData alloc] initWithBytes:buf->data length:buf->length];
+-                _subjectDict = [[MKDistinguishedNameParser parseName:data] retain];
+-                [data release];
+-            }
+-            BIO_free(mem);
+-        }
+-
+-        // Extract issuer information
+-        {
+-            BIO *mem = BIO_new(BIO_s_mem());
+-            X509_NAME *issuer = X509_get_issuer_name(x509);
+-            if (X509_NAME_print_ex(mem, issuer, 0, XN_FLAG_ONELINE & ~ASN1_STRFLGS_ESC_MSB) > 0) {
+-                BUF_MEM *buf = NULL;
+-                BIO_get_mem_ptr(mem, &buf);
+-                NSData *data = [[NSData alloc] initWithBytesNoCopy:buf->data length:buf->length freeWhenDone:NO];
+-                _issuerDict = [[MKDistinguishedNameParser parseName:data] retain];
+-                [data release];
+-            }
+-            BIO_free(mem);
+-        }
++        _subjectDict = [DictionaryForX509Name(X509_get_subject_name(x509)) retain];
++        _issuerDict = [DictionaryForX509Name(X509_get_issuer_name(x509)) retain];
+ 
+         // Extract notBefore and notAfter
+         ASN1_TIME *notBefore = X509_get_notBefore(x509);

@@ -1,0 +1,44 @@
+{
+  "MumbleKit": {
+    "url": "https://codeload.github.com/mumble-voip/mumblekit/tar.gz/e0df6e1529b0db4ddf43935f74583c22a42279d1",
+    "revision": "e0df6e1529b0db4ddf43935f74583c22a42279d1",
+    "path": "MumbleKit",
+    "sha256": "e7aeac6089cc2ff3ecad43bc5be0aaabed5ea689da59c2f79450fa012159fb56"
+  },
+  "fmdb": {
+    "url": "https://codeload.github.com/ccgus/fmdb/tar.gz/ba22f34b1132f9b6d48eb534d30d51aae13e35a3",
+    "revision": "ba22f34b1132f9b6d48eb534d30d51aae13e35a3",
+    "path": "Dependencies/fmdb",
+    "sha256": "ae3fba95112357db571d730ef42544d8f1c06a60b3fe7ab440b32bf6612fac65"
+  },
+  "speex": {
+    "url": "https://codeload.github.com/xiph/speex/tar.gz/a6d05eb5ff9d5062852cdf7df574bec728921ef9",
+    "revision": "a6d05eb5ff9d5062852cdf7df574bec728921ef9",
+    "path": "MumbleKit/3rdparty/speex",
+    "sha256": "fd3d55157c6672cbbcafd6f7c2f00c2b09d474547987e1653442f50cc152022b"
+  },
+  "opus": {
+    "url": "https://codeload.github.com/xiph/opus/tar.gz/d060dd7cbd6405c8a31510ca17adb1e051934f49",
+    "revision": "d060dd7cbd6405c8a31510ca17adb1e051934f49",
+    "path": "MumbleKit/3rdparty/opus",
+    "sha256": "b3069fb6ff8f008ad01d99201b6e21720eca9d737fdb9dd0137d517cebddd394"
+  },
+  "protobuf": {
+    "url": "https://codeload.github.com/booyah/protobuf-objc/tar.gz/9eb586b2178163c2fdbdfce772a48731e5884905",
+    "revision": "9eb586b2178163c2fdbdfce772a48731e5884905",
+    "path": "MumbleKit/3rdparty/protobuf",
+    "sha256": "cd02c8278c5febcb35f9130052ebfedeab82a9cc399511bca37a957c06133400"
+  },
+  "openssl": {
+    "url": "https://codeload.github.com/mkrautz/openssl-mirror/tar.gz/17076b83d70a05fa52d2f435159e7a3e590253d5",
+    "revision": "17076b83d70a05fa52d2f435159e7a3e590253d5",
+    "path": "MumbleKit/3rdparty/openssl",
+    "sha256": "56cab6d2da6a587964c049a883331208bf6e432eb030baae904e4f0b89d6a80d"
+  },
+  "celt-0.7.0": {
+    "url": "https://downloads.xiph.org/releases/celt/celt-0.7.0.tar.gz",
+    "revision": "0.7.0 release",
+    "path": "MumbleKit/3rdparty/celt-0.7.0",
+    "sha256": "65e7df13549b4954b13c13ec57b8844c05ea18843968676f857af46ddfcfbaac"
+  }
+}

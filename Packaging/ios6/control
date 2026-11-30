@@ -1,0 +1,11 @@
+Package: info.mumble.mumble-ios6
+Name: Mumble for iOS 6
+Version: 1.2.1-3
+Architecture: iphoneos-arm
+Description: Mumble 1.2.1 voice chat client for jailbroken iOS 6 devices.
+ Rebuilt from upstream sources for ARMv7 with Opus and echo cancellation.
+Maintainer: Local Build
+Author: The Mumble for iOS Developers
+Section: Multimedia
+Depends: firmware (>= 6.0)
+Homepage: https://www.mumble.info/

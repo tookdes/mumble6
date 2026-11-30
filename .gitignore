@@ -5,3 +5,5 @@ MumbleKit/build/*
 *.mode1v3
 project.xcworkspace
 xcuserdata
+packages/
+Packaging/ios6/__pycache__/

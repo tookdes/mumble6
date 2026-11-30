@@ -1,0 +1,2 @@
+# Preserve exact upstream context in the reproducible source patch.
+Packaging/ios6/*.patch -whitespace

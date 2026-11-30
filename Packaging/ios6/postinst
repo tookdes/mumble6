@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -x /usr/bin/uicache ]; then
+    su mobile -c /usr/bin/uicache || true
+fi
+exit 0
